@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DevChain — Déposez vos projets sur la blockchain</title>
+<style>
+  :root {
+    --bg: #0a0e17; --panel: #111827; --panel2: #161f33; --line: #23304a;
+    --text: #e6ecf5; --muted: #8a97ad; --accent: #22d3a6; --accent2: #6d8bff;
+    --danger: #ff5d73; --warn: #f5b84b; --radius: 14px;
+    --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(900px 500px at 85% -10%, rgba(109,139,255,.18), transparent 60%),
+                radial-gradient(700px 400px at -10% 110%, rgba(34,211,166,.12), transparent 60%); }
+  button { font: inherit; cursor: pointer; border: 0; }
+  input, textarea, select { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; width: 100%; outline: none; transition: border-color .2s; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  label { font-size: 13px; color: var(--muted); display: block; margin: 14px 0 6px; }
+  .mono { font-family: var(--mono); }
+  .hidden { display: none !important; }
+
+  .btn { background: linear-gradient(135deg, var(--accent), #19b38c); color: #04140f; font-weight: 600; padding: 11px 18px; border-radius: 10px; transition: transform .15s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(34,211,166,.25); }
+  .btn:disabled { opacity: .5; cursor: wait; transform: none; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.ghost:hover { border-color: var(--accent); box-shadow: none; }
+
+  /* ---------- Auth ---------- */
+  #auth { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+  .hero { padding: 64px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
+  .logo-mark { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: grid; place-items: center; color: #04140f; font-weight: 800; }
+  .hero h1 { font-size: 44px; line-height: 1.1; letter-spacing: -1px; }
+  .hero h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; color: transparent; }
+  .hero p { color: var(--muted); font-size: 17px; max-width: 480px; line-height: 1.6; }
+  .mini-chain { display: flex; align-items: center; gap: 0; margin-top: 12px; }
+  .mini-chain .b { width: 64px; height: 64px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; color: var(--accent); animation: pop .6s backwards; }
+  .mini-chain .l { width: 26px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+  .auth-card-wrap { display: grid; place-items: center; padding: 32px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .auth-card { width: 100%; max-width: 400px; }
+  .tabs { display: flex; background: var(--panel2); border-radius: 10px; padding: 4px; margin-bottom: 8px; }
+  .tabs button { flex: 1; padding: 9px; border-radius: 8px; background: transparent; color: var(--muted); }
+  .tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 0 var(--line); }
+  .err { color: var(--danger); font-size: 13px; margin-top: 12px; min-height: 18px; }
+
+  /* ---------- App ---------- */
+  #app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  aside { border-right: 1px solid var(--line); padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; background: rgba(17,24,39,.6); }
+  aside .logo { margin: 0 8px 26px; }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); background: transparent; text-align: left; width: 100%; }
+  .nav:hover { background: var(--panel2); color: var(--text); }
+  .nav.active { background: var(--panel2); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+  .user-box { margin-top: auto; padding: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .user-box button { background: none; color: var(--muted); font-size: 13px; }
+  main { padding: 32px 40px; overflow-x: hidden; }
+  .head { display: flex; justify-content: space-between; align-items: end; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+  .head h2 { font-size: 26px; letter-spacing: -.5px; }
+  .head p { color: var(--muted); margin-top: 4px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 26px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .stat .k { color: var(--muted); font-size: 13px; }
+  .stat .v { font-size: 30px; font-weight: 700; margin-top: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .pill.ok { background: rgba(34,211,166,.12); color: var(--accent); }
+  .pill.bad { background: rgba(255,93,115,.12); color: var(--danger); }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .project { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 10px; transition: border-color .2s, transform .2s; animation: pop .4s backwards; }
+  .project:hover { border-color: #33476b; transform: translateY(-2px); }
+  .project h3 { font-size: 17px; }
+  .project .desc { color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .tag { background: var(--panel2); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; color: var(--muted); }
+  .hash { font-family: var(--mono); font-size: 12px; color: var(--accent2); word-break: break-all; }
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--radius); }
+
+  .drop { border: 2px dashed var(--line); border-radius: var(--radius); padding: 36px; text-align: center; color: var(--muted); transition: all .2s; cursor: pointer; background: var(--panel2); }
+  .drop.over, .drop:hover { border-color: var(--accent); color: var(--text); background: rgba(34,211,166,.05); }
+  .drop strong { color: var(--accent); }
+  .file-list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+  .file-row { display: flex; justify-content: space-between; font-size: 13px; padding: 8px 12px; background: var(--panel2); border-radius: 8px; font-family: var(--mono); }
+  .file-row button { background: none; color: var(--danger); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .form-wrap { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+
+  /* Mining animation */
+  .mining { text-align: center; padding: 10px 0; }
+  .spinner { width: 54px; height: 54px; margin: 10px auto 16px; border-radius: 12px; border: 2px solid var(--accent); animation: spin 1.2s ease-in-out infinite; }
+  @keyframes spin { 50% { transform: rotate(180deg) scale(.85); border-radius: 50%; } 100% { transform: rotate(360deg); } }
+  .nonce { font-family: var(--mono); color: var(--accent); font-size: 13px; }
+  .proof-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; font-size: 14px; }
+  .proof-list li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; background: var(--panel2); border-radius: 8px; }
+
+  /* Explorer */
+  .chain { display: flex; flex-direction: column; gap: 0; }
+  .blk { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: grid; grid-template-columns: 70px 1fr auto; gap: 16px; align-items: center; animation: pop .35s backwards; cursor: pointer; transition: border-color .2s; }
+  .blk:hover { border-color: var(--accent2); }
+  .blk.invalid { border-color: var(--danger); }
+  .blk .idx { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent); }
+  .blk .t { font-weight: 600; }
+  .blk .hashes { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
+  .blk .hashes b { color: var(--accent2); font-weight: 500; }
+  .connector { height: 26px; margin-left: 52px; width: 2px; background: linear-gradient(var(--accent2), var(--accent)); position: relative; }
+  .connector::after { content: "previousHash ✓"; position: absolute; left: 12px; top: 5px; font-size: 11px; color: var(--muted); font-family: var(--mono); white-space: nowrap; }
+  .connector.broken { background: var(--danger); }
+  .connector.broken::after { content: "lien rompu ✗"; color: var(--danger); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(3,6,12,.7); backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 10; padding: 20px; }
+  .modal { width: 100%; max-width: 620px; max-height: 86vh; overflow: auto; }
+  .modal h3 { margin-bottom: 6px; }
+  pre { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-family: var(--mono); font-size: 12px; overflow: auto; color: #b9c6dc; margin-top: 14px; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--panel); border: 1px solid var(--accent); padding: 14px 18px; border-radius: 12px; z-index: 20; animation: pop .3s; max-width: 360px; }
+
+  @media (max-width: 900px) {
+    #auth { grid-template-columns: 1fr; } .hero { padding: 40px 28px 0; } .hero h1 { font-size: 32px; }
+    #app { grid-template-columns: 1fr; } aside { flex-direction: row; overflow-x: auto; padding: 12px; } aside .logo, .user-box { display: none; }
+    main { padding: 24px 18px; } .stats { grid-template-columns: repeat(2, 1fr); } .form-wrap, .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ CONNEXION ============ -->
+<section id="auth" class="hidden">
+  <div class="hero">
+    <div class="logo"><div class="logo-mark">D</div>DevChain</div>
+    <h1>Vos projets, <span>gravés dans la blockchain.</span></h1>
+    <p>Déposez le code de votre back-end ou de votre site. Chaque dépôt est haché, miné et chaîné au bloc précédent : une preuve infalsifiable de votre travail.</p>
+    <div class="mini-chain">
+      <div class="b" style="animation-delay:.1s">#0</div><div class="l"></div>
+      <div class="b" style="animation-delay:.3s">#1</div><div class="l"></div>
+      <div class="b" style="animation-delay:.5s">#2</div><div class="l"></div>
+      <div class="b" style="animation-delay:.7s;border-style:dashed">+</div>
+    </div>
+  </div>
+  <div class="auth-card-wrap">
+    <form class="card auth-card" id="authForm">
+      <div class="tabs">
+        <button type="button" data-mode="login" class="active">Connexion</button>
+        <button type="button" data-mode="register">Inscription</button>
+      </div>
+      <label>Nom de développeur</label>
+      <input name="username" required autocomplete="username" placeholder="ex. kofi_dev">
+      <label>Mot de passe</label>
+      <input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="6 caractères minimum">
+      <button class="btn" style="width:100%;margin-top:22px" id="authBtn">Se connecter</button>
+      <div class="err" id="authErr"></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ APPLICATION ============ -->
+<section id="app" class="hidden">
+  <aside>
+    <div class="logo"><div class="logo-mark">D</div>DevChain</div>
+    <button class="nav active" data-view="dashboard">▦ Tableau de bord</button>
+    <button class="nav" data-view="new">＋ Déposer un projet</button>
+    <button class="nav" data-view="explorer">⛓ Explorateur</button>
+    <div class="user-box"><span id="who"></span><button id="logout">Déconnexion</button></div>
+  </aside>
+
+  <main>
+    <!-- Tableau de bord -->
+    <div data-page="dashboard">
+      <div class="head"><div><h2>Tableau de bord</h2><p>Vue d'ensemble de la chaîne et de vos projets.</p></div>
+        <button class="btn" data-go="new">＋ Nouveau projet</button></div>
+      <div class="stats" id="stats"></div>
+      <h3 style="margin-bottom:14px">Mes projets</h3>
+      <div class="grid" id="projects"></div>
+    </div>
+
+    <!-- Nouveau projet -->
+    <div data-page="new" class="hidden">
+      <div class="head"><div><h2>Déposer un projet</h2><p>Les fichiers sont hachés (SHA-256), regroupés en racine de Merkle, puis inscrits dans un nouveau bloc miné.</p></div></div>
+      <form id="projectForm" class="form-wrap">
+        <div class="card">
+          <label style="margin-top:0">Nom du projet</label>
+          <input name="name" required placeholder="ex. API de paiement mobile">
+          <label>Description</label>
+          <textarea name="description" rows="3" placeholder="Que fait ce projet ?"></textarea>
+          <div class="form-grid">
+            <div><label>Version</label><input name="version" value="1.0.0"></div>
+            <div><label>Catégorie</label>
+              <select name="category"><option value="backend">Back-end / API</option><option value="website">Site web</option><option value="fullstack">Full-stack</option><option value="library">Bibliothèque</option><option value="other">Autre</option></select></div>
+          </div>
+          <label>Fichiers du projet</label>
+          <div class="drop" id="drop">
+            <div style="font-size:28px">⇪</div>
+            Glissez vos fichiers ou un dossier ici, ou <strong>cliquez pour parcourir</strong>
+            <div style="font-size:12px;margin-top:6px">20 Mo max au total</div>
+          </div>
+          <input type="file" id="fileInput" multiple class="hidden">
+          <div class="file-list" id="fileList"></div>
+          <button class="btn" style="width:100%;margin-top:20px" id="submitBtn">⛏ Miner et ajouter à la blockchain</button>
+          <div class="err" id="projErr"></div>
+        </div>
+        <div class="card" id="miningPanel">
+          <h3>Ce qui va se passer</h3>
+          <ul class="proof-list">
+            <li><span>1. Hachage de chaque fichier</span><span class="mono">SHA-256</span></li>
+            <li><span>2. Calcul de la racine de Merkle</span><span class="mono">merkleRoot</span></li>
+            <li><span>3. Lien vers le dernier bloc</span><span class="mono">previousHash</span></li>
+            <li><span>4. Preuve de travail</span><span class="mono">nonce</span></li>
+            <li><span>5. Validation de toute la chaîne</span><span class="mono">validate()</span></li>
+          </ul>
+        </div>
+      </form>
+    </div>
+
+    <!-- Explorateur -->
+    <div data-page="explorer" class="hidden">
+      <div class="head"><div><h2>Explorateur de blocs</h2><p>Chaque bloc contient le hash du précédent. Cliquez sur un bloc pour voir son contenu.</p></div>
+        <button class="btn ghost" id="validateBtn">✓ Vérifier toute la chaîne</button></div>
+      <div id="validity" style="margin-bottom:18px"></div>
+      <div class="chain" id="chain"></div>
+    </div>
+  </main>
+</section>
+
+<div id="modal" class="modal-bg hidden"><div class="card modal" id="modalBody"></div></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = (h) => h ? h.slice(0, 10) + '…' + h.slice(-6) : '';
+const fmtSize = (n) => n < 1024 ? n + ' o' : n < 1048576 ? (n / 1024).toFixed(1) + ' Ko' : (n / 1048576).toFixed(1) + ' Mo';
+
+let session = null;
+try { session = JSON.parse(localStorage.getItem('devchain') || 'null'); } catch {}
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api' + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: 'Bearer ' + session.token } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json();
+  if (res.status === 401 && session && path !== '/login') { logout(); }
+  if (!res.ok) throw new Error(data.error || 'Erreur');
+  return data;
+}
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 4000);
+}
+function openModal(html) { $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); }
+$('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal' || e.target.dataset.close !== undefined) $('#modal').classList.add('hidden'); });
+
+/* ---------- Auth ---------- */
+let mode = 'login';
+$$('.tabs button').forEach((b) => b.onclick = () => {
+  mode = b.dataset.mode;
+  $$('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+  $('#authBtn').textContent = mode === 'login' ? 'Se connecter' : 'Créer mon compte';
+  $('#authErr').textContent = '';
+});
+$('#authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    session = await api('/' + mode, { method: 'POST', body: { username: f.get('username'), password: f.get('password') } });
+    try { localStorage.setItem('devchain', JSON.stringify(session)); } catch {}
+    start();
+  } catch (err) { $('#authErr').textContent = err.message; }
+};
+function logout() { session = null; try { localStorage.removeItem('devchain'); } catch {} start(); }
+$('#logout').onclick = logout;
+
+/* ---------- Navigation ---------- */
+function go(view) {
+  $$('.nav').forEach((n) => n.classList.toggle('active', n.dataset.view === view));
+  $$('[data-page]').forEach((p) => p.classList.toggle('hidden', p.dataset.page !== view));
+  ({ dashboard: loadDashboard, explorer: loadExplorer, new: () => {} })[view]();
+}
+$$('.nav').forEach((n) => n.onclick = () => go(n.dataset.view));
+document.addEventListener('click', (e) => { if (e.target.dataset.go) go(e.target.dataset.go); });
+
+/* ---------- Tableau de bord ---------- */
+async function loadDashboard() {
+  const [s, projects] = await Promise.all([api('/stats'), api('/projects')]);
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="k">Blocs dans la chaîne</div><div class="v">${s.blocks}</div></div>
+    <div class="stat"><div class="k">Projets déposés</div><div class="v">${s.projects}</div></div>
+    <div class="stat"><div class="k">Développeurs</div><div class="v">${s.developers}</div></div>
+    <div class="stat"><div class="k">Intégrité</div><div class="v" style="font-size:18px;margin-top:14px"><span class="pill ${s.valid ? 'ok' : 'bad'}">${s.valid ? 'Chaîne valide' : 'Chaîne corrompue'}</span></div></div>`;
+  $('#projects').innerHTML = projects.length ? projects.slice().reverse().map((b, i) => `
+    <div class="project" style="animation-delay:${i * 50}ms">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
+        <h3>${esc(b.data.name)}</h3><span class="tag mono">#${b.index}</span></div>
+      <div class="desc">${esc(b.data.description) || '<i>Pas de description</i>'}</div>
+      <div class="meta"><span class="tag">${esc(b.data.category)}</span><span class="tag">v${esc(b.data.version)}</span><span class="tag">${b.data.files.length} fichier(s)</span><span class="tag">${new Date(b.timestamp).toLocaleString('fr-FR')}</span></div>
+      <div class="hash">bloc ${short(b.hash)}</div>
+      <button class="btn ghost" data-verify="${b.data.projectId}">🔍 Vérifier sur la blockchain</button>
+    </div>`).join('') : `<div class="empty">Aucun projet pour l'instant.<br><br><button class="btn" data-go="new">Déposer mon premier projet</button></div>`;
+}
+
+document.addEventListener('click', async (e) => {
+  const id = e.target.dataset.verify; if (!id) return;
+  e.target.disabled = true;
+  try {
+    const r = await api(`/projects/${id}/verify`);
+    const ok = r.filesIntact && r.merkleOk && r.chainValid;
+    openModal(`
+      <h3>${ok ? '✅ Projet authentique' : '⚠️ Problème détecté'}</h3>
+      <p style="color:var(--muted)">Vérification du bloc #${r.blockIndex} et de ses fichiers.</p>
+      <ul class="proof-list">
+        <li><span>Bloc présent dans la chaîne</span><span class="pill ok">#${r.blockIndex}</span></li>
+        <li><span>Lié au bloc précédent</span><span class="mono" style="font-size:12px">${short(r.linkedTo)}</span></li>
+        <li><span>Chaîne entière valide</span><span class="pill ${r.chainValid ? 'ok' : 'bad'}">${r.chainValid ? 'oui' : 'non'}</span></li>
+        <li><span>Racine de Merkle</span><span class="pill ${r.merkleOk ? 'ok' : 'bad'}">${r.merkleOk ? 'identique' : 'différente'}</span></li>
+        <li><span>Fichiers intacts</span><span class="pill ${r.filesIntact ? 'ok' : 'bad'}">${r.files.filter((f) => f.ok).length}/${r.files.length}</span></li>
+      </ul>
+      ${r.files.map((f) => `<div class="file-row" style="margin-top:6px"><span>${esc(f.name)}</span><span style="color:${f.ok ? 'var(--accent)' : 'var(--danger)'}">${f.ok ? '✓ ' + short(f.actual) : '✗ ' + esc(f.error || 'modifié')}</span></div>`).join('')}
+      <button class="btn ghost" style="margin-top:18px;width:100%" data-close>Fermer</button>`);
+  } catch (err) { toast(err.message); }
+  e.target.disabled = false;
+});
+
+/* ---------- Dépôt de projet ---------- */
+let files = [];
+const drop = $('#drop'), input = $('#fileInput');
+drop.onclick = () => input.click();
+input.onchange = () => { addFiles([...input.files].map((f) => [f, f.webkitRelativePath || f.name])); input.value = ''; };
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async (e) => {
+  const items = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const out = [];
+  const walk = (entry, prefix = '') => new Promise((res) => {
+    if (entry.isFile) entry.file((f) => { out.push([f, prefix + f.name]); res(); });
+    else entry.createReader().readEntries(async (ents) => { for (const en of ents) await walk(en, prefix + entry.name + '/'); res(); });
+  });
+  for (const it of items) await walk(it);
+  addFiles(out.length ? out : [...e.dataTransfer.files].map((f) => [f, f.name]));
+});
+function addFiles(list) {
+  const skip = /(^|\/)(node_modules|\.git)\//;
+  list.filter(([, p]) => !skip.test(p)).forEach(([f, p]) => { if (!files.some((x) => x.path === p)) files.push({ file: f, path: p }); });
+  renderFiles();
+}
+function renderFiles() {
+  $('#fileList').innerHTML = files.map((f, i) => `<div class="file-row"><span>${esc(f.path)} <span style="color:var(--muted)">· ${fmtSize(f.file.size)}</span></span><button type="button" data-rm="${i}">✕</button></div>`).join('');
+  $$('[data-rm]').forEach((b) => b.onclick = () => { files.splice(+b.dataset.rm, 1); renderFiles(); });
+}
+const toB64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(file); });
+
+$('#projectForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#projErr').textContent = '';
+  if (!files.length) return $('#projErr').textContent = 'Ajoutez au moins un fichier.';
+  const f = new FormData(e.target);
+  const panel = $('#miningPanel'), initial = panel.innerHTML;
+  $('#submitBtn').disabled = true;
+  let n = 0; const tick = setInterval(() => { const el = $('#nonceView'); if (el) el.textContent = 'nonce ' + (n += Math.floor(Math.random() * 900)); }, 60);
+  panel.innerHTML = `<div class="mining"><div class="spinner"></div><h3>Minage du bloc…</h3><p style="color:var(--muted);margin:6px 0">Recherche d'un hash commençant par des zéros</p><div class="nonce" id="nonceView">nonce 0</div></div>`;
+  try {
+    const payload = await Promise.all(files.map(async (x) => ({ name: x.path, content: await toB64(x.file) })));
+    const r = await api('/projects', { method: 'POST', body: { name: f.get('name'), description: f.get('description'), version: f.get('version'), category: f.get('category'), files: payload } });
+    clearInterval(tick);
+    const p = r.proof;
+    panel.innerHTML = `
+      <h3>✅ Bloc #${r.block.index} ajouté</h3>
+      <ul class="proof-list">
+        <li><span>Taille de la chaîne</span><span class="mono">${p.chainLengthBefore} → ${p.chainLengthAfter}</span></li>
+        <li><span>Lié au bloc #${r.block.index - 1}</span><span class="pill ${p.linkedToPrevious ? 'ok' : 'bad'}">${p.linkedToPrevious ? 'oui' : 'non'}</span></li>
+        <li><span>Chaîne valide</span><span class="pill ${p.chainValid ? 'ok' : 'bad'}">${p.chainValid ? 'oui' : 'non'}</span></li>
+        <li><span>Nonce trouvé</span><span class="mono">${r.block.nonce}</span></li>
+        <li><span>Temps de minage</span><span class="mono">${p.miningTimeMs} ms</span></li>
+      </ul>
+      <div class="hash" style="margin-top:14px">hash : ${r.block.hash}</div>
+      <div class="hash" style="margin-top:6px;color:var(--muted)">previousHash : ${r.block.previousHash}</div>
+      <button type="button" class="btn ghost" style="margin-top:16px;width:100%" data-go="explorer">Voir dans l'explorateur</button>`;
+    e.target.reset(); files = []; renderFiles();
+    toast(`Projet <b>${esc(r.block.data.name)}</b> inscrit dans le bloc #${r.block.index}`);
+  } catch (err) {
+    clearInterval(tick); panel.innerHTML = initial; $('#projErr').textContent = err.message;
+  }
+  $('#submitBtn').disabled = false;
+};
+
+/* ---------- Explorateur ---------- */
+async function loadExplorer() {
+  const [{ chain }, v] = await Promise.all([api('/chain'), api('/validate')]);
+  showValidity(v);
+  const bad = new Set(v.blocks.filter((b) => !b.ok).map((b) => b.index));
+  $('#chain').innerHTML = chain.slice().reverse().map((b, i) => `
+    ${i ? `<div class="connector ${bad.has(b.index + 1) ? 'broken' : ''}"></div>` : ''}
+    <div class="blk ${bad.has(b.index) ? 'invalid' : ''}" data-blk="${b.index}" style="animation-delay:${Math.min(i, 12) * 40}ms">
+      <div class="idx">#${b.index}</div>
+      <div><div class="t">${b.data.type === 'GENESIS' ? 'Bloc genesis' : esc(b.data.name) + ' <span style="color:var(--muted);font-weight:400">par ' + esc(b.data.owner) + '</span>'}</div>
+        <div class="hashes">hash <b>${short(b.hash)}</b> · prev ${short(b.previousHash)} · nonce ${b.nonce}</div></div>
+      <span class="pill ${bad.has(b.index) ? 'bad' : 'ok'}">${bad.has(b.index) ? 'invalide' : 'valide'}</span>
+    </div>`).join('');
+  $$('[data-blk]').forEach((el) => el.onclick = () => {
+    const b = chain[+el.dataset.blk];
+    openModal(`<h3>Bloc #${b.index}</h3><p style="color:var(--muted)">${new Date(b.timestamp).toLocaleString('fr-FR')}</p><pre>${esc(JSON.stringify(b, null, 2))}</pre><button class="btn ghost" style="margin-top:16px;width:100%" data-close>Fermer</button>`);
+  });
+}
+function showValidity(v) {
+  const bad = v.blocks.filter((b) => !b.ok);
+  $('#validity').innerHTML = v.valid
+    ? `<span class="pill ok">Les ${v.length} blocs sont valides et correctement chaînés</span>`
+    : `<span class="pill bad">${bad.length} bloc(s) invalide(s)</span><div class="err">${bad.map((b) => esc(b.error)).join('<br>')}</div>`;
+}
+$('#validateBtn').onclick = async () => { const v = await api('/validate'); showValidity(v); toast(v.valid ? 'Chaîne vérifiée : intégrité confirmée ✓' : 'Attention : la chaîne a été altérée'); };
+
+/* ---------- Démarrage ---------- */
+function start() {
+  $('#auth').classList.toggle('hidden', !!session);
+  $('#app').classList.toggle('hidden', !session);
+  if (session) { $('#who').textContent = '● ' + session.username; go('dashboard'); }
+}
+start();
+</script>
+</body>
+</html>
